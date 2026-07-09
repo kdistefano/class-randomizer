@@ -46,7 +46,7 @@ function applyUrlParams() {
     updateState({
       enabledClasses: parsed.settings.enabledClasses,
       weights: parsed.settings.weights,
-      lockedSecondary: parsed.settings.lockedSecondary,
+      slotPools: parsed.settings.slotPools,
     });
     storage.save(getState());
   }
@@ -63,7 +63,7 @@ function bindEvents() {
   document.getElementById("shareBuildBtn").addEventListener("click", handleShareBuild);
   document.getElementById("shareSettingsBtn").addEventListener("click", handleShareSettings);
   document.getElementById("resetSettingsBtn").addEventListener("click", handleResetSettings);
-  document.getElementById("lockedSecondarySelect").addEventListener("change", handleLockedSecondaryChange);
+  document.getElementById("slotRules").addEventListener("change", handleSlotPoolChange);
   document.getElementById("classGrid").addEventListener("change", handleClassToggleChange);
   document.getElementById("classGrid").addEventListener("click", handleWeightStarClick);
   document.getElementById("historyList").addEventListener("click", handleHistoryClick);
@@ -93,7 +93,7 @@ async function handleGenerate() {
   const build = generateBuild(state, CLASSES);
 
   if (build.conflict) {
-    ui.renderToast("Locked Secondary conflicts with the rolled Primary. Please reroll or change your settings.", "warning");
+    ui.renderToast(build.reason, "warning");
     setGenerateButtonsDisabled(false);
     return;
   }
@@ -204,13 +204,23 @@ function handleResetSettings() {
 }
 
 /**
- * Handles a change to the Locked Secondary dropdown.
+ * Handles a selection change in any of the three slot-pool multi-selects.
  * @param {Event} evt - change event
  */
-function handleLockedSecondaryChange(evt) {
-  const value = evt.target.value || null;
-  updateState({ lockedSecondary: value });
+function handleSlotPoolChange(evt) {
+  const selectEl = evt.target.closest("select[data-slot]");
+  if (!selectEl) return;
+
+  const slot = selectEl.dataset.slot;
+  const selected = Array.from(selectEl.selectedOptions).map((opt) => opt.value);
+
+  const state = getState();
+  const nextSlotPools = { ...state.slotPools, [slot]: selected };
+  updateState({ slotPools: nextSlotPools });
   storage.save(getState());
+
+  const validation = validateSettings(getState());
+  ui.renderErrors(validation.valid ? [] : validation.errors);
 }
 
 /**

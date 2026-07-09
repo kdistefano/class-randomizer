@@ -3,6 +3,8 @@
  * Contains only randomization logic. No DOM access, no state mutation.
  */
 
+import { SLOTS, SLOT_LABELS } from "./constants.js";
+
 /**
  * Picks a random element from an array with uniform probability.
  * @param {Array} arr - source array
@@ -41,76 +43,78 @@ export function weightedChoice(weightedClasses) {
 }
 
 /**
- * Selects the Primary class using weighted randomization over enabled classes.
- * @param {Array<{name:string, weight:number}>} enabledWeighted - enabled classes with weights
- * @returns {string|undefined} chosen Primary class
+ * Computes the effective candidate pool for a slot before deduplication
+ * against other slots.
+ * - If the slot has an explicit pool (locked class or shortlist), that
+ *   pool is used as-is (this can include disabled classes, matching the
+ *   PRD rule that disabled classes remain eligible for Secondary slots).
+ * - Otherwise Primary draws from enabled classes only; Secondary slots
+ *   draw from the full roster.
+ * @param {string} slot - one of SLOTS
+ * @param {object} state - application state
+ * @param {Array<string>} allClasses - full 16-class roster
+ * @returns {Array<string>} candidate classes for this slot
  */
-export function weightedPrimary(enabledWeighted) {
-  return weightedChoice(enabledWeighted);
-}
-
-/**
- * Selects two distinct Secondary classes, honoring an optional locked class.
- * Secondary pool is every class except the chosen Primary (enabled or not,
- * per PRD: disabled classes remain eligible for Secondary).
- * @param {string} primary - the chosen Primary class
- * @param {Array<string>} allClasses - the full 16-class roster
- * @param {string|null} lockedSecondary - a class forced into a Secondary slot
- * @returns {{secondaryOne:string, secondaryTwo:string}}
- */
-export function randomSecondary(primary, allClasses, lockedSecondary) {
-  const pool = allClasses.filter((cls) => cls !== primary);
-
-  let secondaryOne;
-  let remainingPool = pool;
-
-  if (lockedSecondary && lockedSecondary !== primary) {
-    secondaryOne = lockedSecondary;
-    remainingPool = pool.filter((cls) => cls !== lockedSecondary);
-  } else {
-    secondaryOne = randomChoice(pool);
-    remainingPool = pool.filter((cls) => cls !== secondaryOne);
+export function effectivePool(slot, state, allClasses) {
+  const explicit = state.slotPools && state.slotPools[slot];
+  if (explicit && explicit.length > 0) {
+    return explicit.filter((cls) => allClasses.includes(cls));
   }
-
-  const secondaryTwo = randomChoice(remainingPool);
-
-  return { secondaryOne, secondaryTwo };
+  if (slot === "primary") {
+    return allClasses.filter((cls) => state.enabledClasses[cls]);
+  }
+  return allClasses;
 }
 
 /**
- * Generates a full build (Primary + two Secondary classes) from the
- * current app state.
- *
- * Per PRD: if the Locked Secondary happens to be rolled as the Primary,
- * that is a conflict, not something to silently paper over. The caller
- * (app.js) should surface this and let the player reroll or change
- * settings, rather than committing a build.
+ * Generates a full build across all three slots, honoring each slot's
+ * candidate pool (open / locked / shortlist) and guaranteeing no class is
+ * used twice. Resolves the most-constrained slots first so an explicit
+ * lock or shortlist doesn't get starved out by an open slot's roll.
  *
  * @param {object} state - application state
  * @param {Array<string>} allClasses - the full 16-class roster
- * @returns {{conflict:true}|{primary:string, secondaryOne:string, secondaryTwo:string, timestamp:number}}
+ * @returns {{conflict:true, reason:string}|{primary:string, secondaryOne:string, secondaryTwo:string, timestamp:number}}
  */
 export function generateBuild(state, allClasses) {
-  const enabledWeighted = allClasses
-    .filter((cls) => state.enabledClasses[cls])
-    .map((cls) => ({ name: cls, weight: state.weights[cls] || 1 }));
+  const pools = SLOTS.map((slot) => ({
+    slot,
+    candidates: effectivePool(slot, state, allClasses),
+  }));
 
-  const primary = weightedPrimary(enabledWeighted);
+  // Most-constrained-first: smallest candidate pools resolve first so a
+  // lock or shortlist isn't accidentally consumed by an open slot's roll.
+  pools.sort((a, b) => a.candidates.length - b.candidates.length);
 
-  if (state.lockedSecondary && primary === state.lockedSecondary) {
-    return { conflict: true };
+  const assigned = {};
+  const used = new Set();
+
+  for (const { slot, candidates } of pools) {
+    const available = candidates.filter((cls) => !used.has(cls));
+
+    if (available.length === 0) {
+      return {
+        conflict: true,
+        reason: `${SLOT_LABELS[slot]} has no class left to draw from — its options are already used by another slot. Adjust your slot settings and try again.`,
+      };
+    }
+
+    let chosen;
+    if (slot === "primary") {
+      const weighted = available.map((cls) => ({ name: cls, weight: state.weights[cls] || 1 }));
+      chosen = weightedChoice(weighted);
+    } else {
+      chosen = randomChoice(available);
+    }
+
+    assigned[slot] = chosen;
+    used.add(chosen);
   }
 
-  const { secondaryOne, secondaryTwo } = randomSecondary(
-    primary,
-    allClasses,
-    state.lockedSecondary
-  );
-
   return {
-    primary,
-    secondaryOne,
-    secondaryTwo,
+    primary: assigned.primary,
+    secondaryOne: assigned.secondaryOne,
+    secondaryTwo: assigned.secondaryTwo,
     timestamp: Date.now(),
   };
 }

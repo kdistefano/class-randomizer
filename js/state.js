@@ -21,7 +21,15 @@ function createDefaultState() {
   return {
     enabledClasses,
     weights,
-    lockedSecondary: null,
+    // Per-slot candidate restrictions. An empty array means "fully open" —
+    // draw from the normal enabled/full pool as before. One entry locks
+    // that slot to an exact class. Multiple entries restrict the slot to
+    // a shortlist the randomizer draws from.
+    slotPools: {
+      primary: [],
+      secondaryOne: [],
+      secondaryTwo: [],
+    },
     history: [],
     favorites: [],
     currentBuild: null,

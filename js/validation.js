@@ -4,7 +4,7 @@
  * All functions return { valid: boolean, errors: string[] }.
  */
 
-import { CLASSES, MIN_ENABLED, MAX_ENABLED } from "./constants.js";
+import { CLASSES, MIN_ENABLED, MAX_ENABLED, SLOTS, SLOT_LABELS } from "./constants.js";
 
 /**
  * Validates that at least one class is enabled and the count is in range.
@@ -45,15 +45,39 @@ export function validateWeights(state) {
 }
 
 /**
- * Validates the Locked Secondary selection does not conflict with rules.
+ * Validates each slot's candidate pool and flags configurations that can
+ * never be satisfied — most commonly two slots both locked to the same
+ * single class.
  * @param {object} state - application state
  * @returns {{valid:boolean, errors:string[]}}
  */
-export function validateLockedSecondary(state) {
+export function validateSlotPools(state) {
   const errors = [];
-  if (state.lockedSecondary && !CLASSES.includes(state.lockedSecondary)) {
-    errors.push("Locked Secondary is not a recognized class.");
+  const pools = state.slotPools || {};
+
+  SLOTS.forEach((slot) => {
+    const pool = pools[slot] || [];
+    const unknown = pool.filter((cls) => !CLASSES.includes(cls));
+    if (unknown.length > 0) {
+      errors.push(`${SLOT_LABELS[slot]} has an unrecognized class selected.`);
+    }
+  });
+
+  // A guaranteed conflict: two different slots are each locked to the
+  // same single class.
+  const lockedSlots = SLOTS.filter((slot) => (pools[slot] || []).length === 1);
+  for (let i = 0; i < lockedSlots.length; i++) {
+    for (let j = i + 1; j < lockedSlots.length; j++) {
+      const a = lockedSlots[i];
+      const b = lockedSlots[j];
+      if (pools[a][0] === pools[b][0]) {
+        errors.push(
+          `${SLOT_LABELS[a]} and ${SLOT_LABELS[b]} are both locked to ${pools[a][0]} — only one slot can hold a given class.`
+        );
+      }
+    }
   }
+
   return { valid: errors.length === 0, errors };
 }
 
@@ -66,7 +90,7 @@ export function validateSettings(state) {
   const results = [
     validatePrimary(state),
     validateWeights(state),
-    validateLockedSecondary(state),
+    validateSlotPools(state),
   ];
 
   const errors = results.flatMap((r) => r.errors);

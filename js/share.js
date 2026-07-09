@@ -3,7 +3,13 @@
  * Builds and parses shareable URLs for builds and settings. No DOM access.
  */
 
-import { CLASSES } from "./constants.js";
+import { CLASSES, SLOTS } from "./constants.js";
+
+const SLOT_PARAM = {
+  primary: "p",
+  secondaryOne: "s1",
+  secondaryTwo: "s2",
+};
 
 /**
  * Builds a shareable URL that reproduces a specific build.
@@ -21,7 +27,7 @@ export function buildShareURL(build) {
 
 /**
  * Builds a shareable URL that reproduces a settings configuration
- * (enabled classes, weights, locked secondary).
+ * (enabled classes, weights, and each slot's candidate pool).
  * @param {object} state - application state
  * @returns {string} absolute URL with query params
  */
@@ -33,11 +39,17 @@ export function buildSettingsURL(state) {
     .map((cls, i) => (state.enabledClasses[cls] ? i : null))
     .filter((i) => i !== null);
   const weightList = CLASSES.map((cls) => state.weights[cls] ?? 3);
-  const lockedIndex = state.lockedSecondary ? CLASSES.indexOf(state.lockedSecondary) : -1;
 
   url.searchParams.set("en", enabledIndices.join(","));
   url.searchParams.set("w", weightList.join(","));
-  if (lockedIndex >= 0) url.searchParams.set("locked", String(lockedIndex));
+
+  SLOTS.forEach((slot) => {
+    const pool = (state.slotPools && state.slotPools[slot]) || [];
+    if (pool.length > 0) {
+      const indices = pool.map((cls) => CLASSES.indexOf(cls)).filter((i) => i >= 0);
+      url.searchParams.set(SLOT_PARAM[slot], indices.join(","));
+    }
+  });
 
   return url.toString();
 }
@@ -67,7 +79,7 @@ export function parseURL(search = window.location.search) {
     };
   }
 
-  if (params.has("en") || params.has("w")) {
+  if (params.has("en") || params.has("w") || params.has("p") || params.has("s1") || params.has("s2") || params.has("locked")) {
     const enabledIndices = (params.get("en") || "")
       .split(",")
       .filter((s) => s !== "")
@@ -76,8 +88,6 @@ export function parseURL(search = window.location.search) {
       .split(",")
       .filter((s) => s !== "")
       .map(Number);
-    const lockedParam = params.get("locked");
-    const lockedIndex = lockedParam !== null ? Number(lockedParam) : -1;
 
     const enabledClasses = {};
     const weights = {};
@@ -86,13 +96,29 @@ export function parseURL(search = window.location.search) {
       weights[cls] = weightList[i] ?? 3;
     });
 
+    const slotPools = { primary: [], secondaryOne: [], secondaryTwo: [] };
+    SLOTS.forEach((slot) => {
+      const raw = params.get(SLOT_PARAM[slot]);
+      if (raw) {
+        slotPools[slot] = raw
+          .split(",")
+          .filter((s) => s !== "")
+          .map(Number)
+          .map((i) => CLASSES[i])
+          .filter(Boolean);
+      }
+    });
+
+    // Backward compatibility with links generated before the slot-pool feature.
+    const legacyLocked = params.get("locked");
+    if (legacyLocked !== null && slotPools.secondaryOne.length === 0) {
+      const cls = CLASSES[Number(legacyLocked)];
+      if (cls) slotPools.secondaryOne = [cls];
+    }
+
     return {
       type: "settings",
-      settings: {
-        enabledClasses,
-        weights,
-        lockedSecondary: lockedIndex >= 0 ? CLASSES[lockedIndex] || null : null,
-      },
+      settings: { enabledClasses, weights, slotPools },
     };
   }
 

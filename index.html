@@ -41,9 +41,27 @@
           <button type="button" id="disableAllBtn" class="btn btn--ghost btn--small">Disable All</button>
         </div>
 
-        <div class="locked-secondary">
-          <label for="lockedSecondarySelect">Locked Secondary</label>
-          <select id="lockedSecondarySelect" class="select"></select>
+        <div class="slot-rules" id="slotRules" aria-label="Slot restrictions">
+          <p class="slot-rules__hint">
+            Restrict who can land in each slot. Leave a slot blank for fully random, pick one
+            class to lock it in, or pick a few to draw from just those.
+          </p>
+
+          <div class="slot-rule">
+            <label for="slotPool-primary">Primary</label>
+            <select id="slotPool-primary" class="select select--multi" multiple size="4" data-slot="primary"
+              aria-describedby="slotRulesHint"></select>
+          </div>
+
+          <div class="slot-rule">
+            <label for="slotPool-secondaryOne">Secondary 1</label>
+            <select id="slotPool-secondaryOne" class="select select--multi" multiple size="4" data-slot="secondaryOne"></select>
+          </div>
+
+          <div class="slot-rule">
+            <label for="slotPool-secondaryTwo">Secondary 2</label>
+            <select id="slotPool-secondaryTwo" class="select select--multi" multiple size="4" data-slot="secondaryTwo"></select>
+          </div>
         </div>
 
         <div class="class-grid" id="classGrid" role="list" aria-label="Class list"></div>

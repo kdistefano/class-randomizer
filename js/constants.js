@@ -56,8 +56,17 @@ export const DEFAULT_WEIGHT = 3; // ★★★
 export const MIN_ENABLED = 1;
 export const MAX_ENABLED = 16;
 
+/** The three build result slots, in resolution-friendly order. */
+export const SLOTS = ["primary", "secondaryOne", "secondaryTwo"];
+
+export const SLOT_LABELS = {
+  primary: "Primary",
+  secondaryOne: "Secondary 1",
+  secondaryTwo: "Secondary 2",
+};
+
 export const STORAGE_KEY = "eq-class-randomizer";
-export const STORAGE_VERSION = 1;
+export const STORAGE_VERSION = 2;
 
 export const MAX_HISTORY = 20;
 

@@ -17,7 +17,9 @@ const dom = {};
  */
 export function cacheDom() {
   dom.classGrid = document.getElementById("classGrid");
-  dom.lockedSecondarySelect = document.getElementById("lockedSecondarySelect");
+  dom.slotPoolPrimary = document.getElementById("slotPool-primary");
+  dom.slotPoolSecondaryOne = document.getElementById("slotPool-secondaryOne");
+  dom.slotPoolSecondaryTwo = document.getElementById("slotPool-secondaryTwo");
   dom.tabletPrimary = document.getElementById("tabletPrimary");
   dom.tabletSecondaryOne = document.getElementById("tabletSecondaryOne");
   dom.tabletSecondaryTwo = document.getElementById("tabletSecondaryTwo");
@@ -36,7 +38,7 @@ export function cacheDom() {
  */
 export function render(state) {
   renderCards(state);
-  renderLockedSecondaryOptions(state);
+  renderSlotPools(state);
   renderHistory(state.history);
   renderFavorites(state.favorites, state.currentBuild);
   if (state.currentBuild && !state.currentBuild.conflict) {
@@ -137,14 +139,25 @@ function cssEscape(value) {
 }
 
 /**
- * Populates the Locked Secondary dropdown.
+ * Populates and syncs the three slot-pool multi-selects with current state.
+ * Each select lists all 16 classes; the classes present in that slot's
+ * pool array are marked selected. An empty pool means "fully open."
  * @param {object} state - application state
  */
-export function renderLockedSecondaryOptions(state) {
-  const current = state.lockedSecondary || "";
-  dom.lockedSecondarySelect.innerHTML =
-    `<option value="">None</option>` +
-    CLASSES.map((cls) => `<option value="${cls}" ${cls === current ? "selected" : ""}>${cls}</option>`).join("");
+export function renderSlotPools(state) {
+  const selects = {
+    primary: dom.slotPoolPrimary,
+    secondaryOne: dom.slotPoolSecondaryOne,
+    secondaryTwo: dom.slotPoolSecondaryTwo,
+  };
+
+  Object.entries(selects).forEach(([slot, selectEl]) => {
+    if (!selectEl) return;
+    const pool = (state.slotPools && state.slotPools[slot]) || [];
+    selectEl.innerHTML = CLASSES.map(
+      (cls) => `<option value="${cls}" ${pool.includes(cls) ? "selected" : ""}>${cls}</option>`
+    ).join("");
+  });
 }
 
 /**

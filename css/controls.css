@@ -111,6 +111,21 @@
   outline-offset: 2px;
 }
 
+.select--multi {
+  min-height: 0;
+  padding: var(--space-1);
+}
+
+.select--multi option {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.select--multi option:checked {
+  background: var(--bronze-dim) linear-gradient(0deg, var(--bronze-dim), var(--bronze-dim));
+  color: var(--parchment);
+}
+
 /* Error region */
 
 .error-region {
