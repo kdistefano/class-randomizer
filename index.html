@@ -1,127 +1,72 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EverQuest Class Build Randomizer</title>
-  <meta name="description" content="Generate randomized multiclass EverQuest builds with weighted preferences, locked secondaries, and shareable results." />
+/**
+ * variables.css
+ * Design tokens. All other stylesheets should reference these custom
+ * properties rather than hard-coding values.
+ */
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+:root {
+  /* Palette */
+  --stone-950: #100d09;
+  --stone-900: #1a1510;
+  --stone-800: #241d16;
+  --stone-700: #33291e;
+  --stone-600: #453824;
 
-  <link rel="stylesheet" href="css/reset.css" />
-  <link rel="stylesheet" href="css/variables.css" />
-  <link rel="stylesheet" href="css/layout.css" />
-  <link rel="stylesheet" href="css/cards.css" />
-  <link rel="stylesheet" href="css/controls.css" />
-  <link rel="stylesheet" href="css/animations.css" />
-  <link rel="stylesheet" href="css/history.css" />
-</head>
-<body>
-  <div class="bg-glow" aria-hidden="true"></div>
+  --bronze: #b8823c;
+  --bronze-bright: #e0ac5f;
+  --bronze-dim: #7a5626;
 
-  <div class="app">
-    <header class="site-header">
-      <div class="site-header__plaque">
-        <p class="site-header__eyebrow">EverQuest &middot; Multiclass System</p>
-        <h1 class="site-header__title">Class Build Randomizer</h1>
-      </div>
-    </header>
+  --parchment: #ecdfc2;
+  --parchment-dim: #c7b995;
+  --parchment-faint: #8f8567;
 
-    <div class="layout">
-      <aside class="settings-panel" aria-label="Randomizer settings">
-        <div class="settings-panel__toolbar">
-          <h2 class="panel-heading">Settings</h2>
-          <span id="enabledCount" class="enabled-count">16 / 16 enabled</span>
-        </div>
+  --magic: #5ab4ff;
+  --magic-soft: rgba(90, 180, 255, 0.35);
+  --magic-glow: rgba(90, 180, 255, 0.55);
 
-        <div class="settings-panel__row">
-          <button type="button" id="enableAllBtn" class="btn btn--ghost btn--small">Enable All</button>
-          <button type="button" id="disableAllBtn" class="btn btn--ghost btn--small">Disable All</button>
-        </div>
+  --ember: #c1442c;
+  --ember-soft: rgba(193, 68, 44, 0.25);
+  --moss: #7a9a5c;
+  --moss-soft: rgba(122, 154, 92, 0.25);
 
-        <div class="slot-rules" id="slotRules" aria-label="Slot restrictions">
-          <p class="slot-rules__hint">
-            Restrict who can land in each slot. Leave a slot blank for fully random, pick one
-            class to lock it in, or pick a few to draw from just those.
-          </p>
+  /* Typography */
+  --font-display: "Cinzel", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-          <div class="slot-rule">
-            <label for="slotPool-primary">Primary</label>
-            <select id="slotPool-primary" class="select select--multi" multiple size="4" data-slot="primary"
-              aria-describedby="slotRulesHint"></select>
-          </div>
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.5rem;
+  --fs-xl: 2rem;
+  --fs-2xl: 2.75rem;
 
-          <div class="slot-rule">
-            <label for="slotPool-secondaryOne">Secondary 1</label>
-            <select id="slotPool-secondaryOne" class="select select--multi" multiple size="4" data-slot="secondaryOne"></select>
-          </div>
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
 
-          <div class="slot-rule">
-            <label for="slotPool-secondaryTwo">Secondary 2</label>
-            <select id="slotPool-secondaryTwo" class="select select--multi" multiple size="4" data-slot="secondaryTwo"></select>
-          </div>
-        </div>
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --border-hairline: 1px solid var(--bronze-dim);
 
-        <div class="class-grid" id="classGrid" role="list" aria-label="Class list"></div>
+  /* Elevation */
+  --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-tablet: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--bronze-dim);
+  --glow-magic: 0 0 18px var(--magic-soft), 0 0 2px var(--magic);
 
-        <div class="settings-panel__footer">
-          <button type="button" id="shareSettingsBtn" class="btn btn--ghost">Share Settings</button>
-          <button type="button" id="resetSettingsBtn" class="btn btn--danger-ghost">Reset Settings</button>
-        </div>
-      </aside>
+  /* Motion */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-base: 260ms;
 
-      <main class="main-panel">
-        <section class="build-panel" aria-labelledby="buildHeading">
-          <h2 id="buildHeading" class="visually-hidden">Generated Build</h2>
-
-          <div class="tablets" id="tablets">
-            <div class="tablet tablet--primary" id="tabletPrimary" data-role="primary">
-              <span class="tablet__label">Primary</span>
-              <span class="tablet__value">—</span>
-            </div>
-            <div class="tablet" id="tabletSecondaryOne" data-role="secondary">
-              <span class="tablet__label">Secondary</span>
-              <span class="tablet__value">—</span>
-            </div>
-            <div class="tablet" id="tabletSecondaryTwo" data-role="secondary">
-              <span class="tablet__label">Secondary</span>
-              <span class="tablet__value">—</span>
-            </div>
-          </div>
-
-          <div id="errorRegion" class="error-region" role="alert" aria-live="assertive"></div>
-
-          <div class="build-controls">
-            <button type="button" id="generateBtn" class="btn btn--primary">Generate</button>
-            <button type="button" id="rerollBtn" class="btn btn--secondary">Reroll</button>
-            <button type="button" id="copyBtn" class="btn btn--ghost">Copy Build</button>
-            <button type="button" id="favoriteBtn" class="btn btn--ghost" aria-pressed="false">☆ Favorite</button>
-            <button type="button" id="shareBuildBtn" class="btn btn--ghost">Share Build</button>
-          </div>
-        </section>
-
-        <section class="panels-row">
-          <div class="side-panel history-panel" aria-label="Build history">
-            <h2 class="panel-heading">History</h2>
-            <ul id="historyList" class="entry-list"></ul>
-          </div>
-          <div class="side-panel favorites-panel" aria-label="Favorite builds">
-            <h2 class="panel-heading">Favorites</h2>
-            <ul id="favoritesList" class="entry-list"></ul>
-          </div>
-        </section>
-      </main>
-    </div>
-
-    <footer class="site-footer">
-      <p>Fan-made tool. Not affiliated with Darkpaw Games. All builds are random — luck of the dice, adventurer.</p>
-    </footer>
-  </div>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script type="module" src="js/app.js"></script>
-</body>
-</html>
+  /* Layout */
+  --max-content-width: 1180px;
+  --touch-target: 44px;
+}

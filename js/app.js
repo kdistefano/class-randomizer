@@ -242,9 +242,27 @@ function handleClassToggleChange(evt) {
     return;
   }
 
-  updateState({ enabledClasses: nextEnabled });
+  const nextSlotPools = pruneSlotPools(state.slotPools, nextEnabled);
+
+  updateState({ enabledClasses: nextEnabled, slotPools: nextSlotPools });
   storage.save(getState());
   ui.renderCards(getState());
+  ui.renderSlotPools(getState());
+}
+
+/**
+ * Removes any class from slot-pool selections that is no longer enabled,
+ * so a disabled class can never linger in a shortlist or lock.
+ * @param {object} slotPools - current slot pools
+ * @param {object} enabledClasses - map of className -> boolean
+ * @returns {object} pruned slot pools
+ */
+function pruneSlotPools(slotPools, enabledClasses) {
+  const pruned = {};
+  Object.entries(slotPools).forEach(([slot, pool]) => {
+    pruned[slot] = pool.filter((cls) => enabledClasses[cls]);
+  });
+  return pruned;
 }
 
 /**
@@ -279,9 +297,13 @@ function handleBulkEnable(enabled) {
   // Guarantee at least one enabled class per PRD minimum.
   if (!enabled) nextEnabled[CLASSES[0]] = true;
 
-  updateState({ enabledClasses: nextEnabled });
+  const state = getState();
+  const nextSlotPools = pruneSlotPools(state.slotPools, nextEnabled);
+
+  updateState({ enabledClasses: nextEnabled, slotPools: nextSlotPools });
   storage.save(getState());
   ui.renderCards(getState());
+  ui.renderSlotPools(getState());
 }
 
 /**

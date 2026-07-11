@@ -140,8 +140,8 @@ function cssEscape(value) {
 
 /**
  * Populates and syncs the three slot-pool multi-selects with current state.
- * Each select lists all 16 classes; the classes present in that slot's
- * pool array are marked selected. An empty pool means "fully open."
+ * Only enabled classes are offered as options — a disabled class can't be
+ * chosen for any slot, open or explicit.
  * @param {object} state - application state
  */
 export function renderSlotPools(state) {
@@ -151,12 +151,14 @@ export function renderSlotPools(state) {
     secondaryTwo: dom.slotPoolSecondaryTwo,
   };
 
+  const enabled = CLASSES.filter((cls) => state.enabledClasses[cls]);
+
   Object.entries(selects).forEach(([slot, selectEl]) => {
     if (!selectEl) return;
     const pool = (state.slotPools && state.slotPools[slot]) || [];
-    selectEl.innerHTML = CLASSES.map(
-      (cls) => `<option value="${cls}" ${pool.includes(cls) ? "selected" : ""}>${cls}</option>`
-    ).join("");
+    selectEl.innerHTML = enabled
+      .map((cls) => `<option value="${cls}" ${pool.includes(cls) ? "selected" : ""}>${cls}</option>`)
+      .join("");
   });
 }
 

@@ -44,26 +44,22 @@ export function weightedChoice(weightedClasses) {
 
 /**
  * Computes the effective candidate pool for a slot before deduplication
- * against other slots.
- * - If the slot has an explicit pool (locked class or shortlist), that
- *   pool is used as-is (this can include disabled classes, matching the
- *   PRD rule that disabled classes remain eligible for Secondary slots).
- * - Otherwise Primary draws from enabled classes only; Secondary slots
- *   draw from the full roster.
+ * against other slots. Disabling a class is a hard gate: a disabled class
+ * is never a candidate for any slot, whether that slot is fully open or
+ * has an explicit shortlist/lock.
  * @param {string} slot - one of SLOTS
  * @param {object} state - application state
  * @param {Array<string>} allClasses - full 16-class roster
  * @returns {Array<string>} candidate classes for this slot
  */
 export function effectivePool(slot, state, allClasses) {
+  const enabled = allClasses.filter((cls) => state.enabledClasses[cls]);
   const explicit = state.slotPools && state.slotPools[slot];
+
   if (explicit && explicit.length > 0) {
-    return explicit.filter((cls) => allClasses.includes(cls));
+    return explicit.filter((cls) => enabled.includes(cls));
   }
-  if (slot === "primary") {
-    return allClasses.filter((cls) => state.enabledClasses[cls]);
-  }
-  return allClasses;
+  return enabled;
 }
 
 /**
